@@ -1,0 +1,17 @@
+# Research tasks and evidence milestones
+
+## Current release
+
+| Task | Public source or data basis | Independent grading target |
+|---|---|---|
+| [Frame selection](../tasks/active-learning/cv-frame-selection/) | A bounded adaptation of the merged DPGEN2 selector and guide; all graded rows generated independently. | Half-open trust window, named CV field alignment and region union, representative per cell, preserved IDs. A selected frame incurs a labeling decision; its force disagreement is an uncertainty proxy. |
+| [Electrode bubble](../tasks/multiphase/oer-transfer-audit/) | Independent oxygen budgets from a prescribed current and explicit ON/OFF and grid controls. | Four-electron Faraday balance, signed differential gas response, numerical resolution, scope of a component check and censored events. |
+| [Potential selection](../tasks/potentials/dpa4c-cost-evidence/) | Three rows from the pinned public OMol-0 validation card; alternative deployment scenarios generated independently. | Two predictive accuracy constraints and the requested cost boundary. A training-hours comparison, an implementation-parity check and an inference measurement answer separate questions. |
+
+Each task runs on one CPU without training, CFD integration or remote APIs. The open development solution and cases can be inspected. A blind evaluation requires separate instances and repeat attempts recording model, harness, budget, errors and first-pass vs repaired results. Oracle runs qualify the task.
+
+## Next milestones and stopping criteria
+
+1. **Active learning.** Compare an independently written adapter to a pinned upstream DPGEN2 selector on the shared semantics, using matching time tolerance, bin edges, quotas, and provenance. Reconcile selected identifiers and counts. The public tutorial's 2,001 → 723 → 192 → 40 counts specify one trace. A downstream claim about training value needs matched DFT-label budgets, same trainer and held-out errors across replicates. [Guide](https://zhang-pchao.github.io/code/dpgen2-cv-filter) · [Upstream contract](https://github.com/deepmodeling/dpgen2/pull/372)
+2. **Bubble transport.** A proposed next component task uses a stationary hemispherical cap, a reflecting plane and an absorbing interface. Compare uptake from an annular source against a diffusion reference, with a bounded domain/time error and a species inventory. Treat failure, pass and insufficient evidence separately. Moving contact lines and material-specific departure require independent data, a calibrated wetting model and observations long enough for the declared sustained event. The current task uses synthetic assessment cases.
+3. **DPA4C.** First qualify export parity on fixed frames. For a speed comparison run the same checkpoint through two deployment paths within one interface, with synchronized uncached E+F requests, warm-up, repeated paired timings and cold costs reported separately. For a model comparison fix charge/spin, energy convention, domain, test split, accuracy thresholds and batch size. Select the cheapest qualified model only where the required observations exist. For a direct source attribution use pinned baseline/candidate builds, equal hardware and fixed weights. [DeePMD-kit architecture](https://github.com/deepmodeling/deepmd-kit/blob/e5a3340476e8dcd9cedcbe2f9da8131f74f7da3e/doc/model/dpa4c.md) · [CUDA/Kokkos measurements](https://github.com/deepmodeling/deepmd-kit/pull/6110) · [Existing PCRLBench parity check](../benchmarks/lammps/README.md)

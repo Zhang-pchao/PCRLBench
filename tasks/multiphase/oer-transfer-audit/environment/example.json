@@ -1,0 +1,47 @@
+[
+  {
+    "duration_s": 1,
+    "efficiency": 1,
+    "min_signal_nmol": 0.01,
+    "fine": {
+      "on": {
+        "current_A": 0.00038594,
+        "gas_change_nmol": 0.42,
+        "liquid_change_nmol": 0.58
+      },
+      "off": {
+        "current_A": 0,
+        "gas_change_nmol": 0.1,
+        "liquid_change_nmol": -0.1
+      }
+    },
+    "coarse": {
+      "on": {
+        "current_A": 0.00038594,
+        "gas_change_nmol": 0.45,
+        "liquid_change_nmol": 0.55
+      },
+      "off": {
+        "current_A": 0,
+        "gas_change_nmol": 0.13,
+        "liquid_change_nmol": -0.13
+      }
+    },
+    "contact": [
+      [
+        0,
+        0.001
+      ],
+      [
+        0.8,
+        0.0005
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "hold_s": 0.3,
+    "local_flux_error": 0.02
+  }
+]

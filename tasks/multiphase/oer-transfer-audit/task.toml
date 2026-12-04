@@ -1,0 +1,21 @@
+schema_version = "1.0"
+artifacts = ["/workspace/answer.py"]
+
+[metadata]
+name = "Audit transfer and departure claims for an electrode bubble"
+domain = "multiphase"
+skills = ["conservation","mesh-sensitivity","event-censoring"]
+difficulty = "intermediate"
+
+[agent]
+network_mode = "no-network"
+timeout_sec = 600
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 90
+[environment]
+network_mode = "no-network"
+cpus = 1
+memory_mb = 512
+gpus = 0

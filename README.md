@@ -1,6 +1,6 @@
 # PCRLBench
 
-**Verifiable research tasks for AI agents in physical chemistry.** An agent receives a scientific question, local inputs and an execution budget. An independent grader reruns its submission and reports physical accuracy and computational cost. The suite covers periodic soft Voronoi coordination on CPU and GPU and execution-plan selection from measured LAMMPS/PLUMED runs.
+**Verifiable research tasks for AI agents in physical chemistry.** An agent receives a scientific question, local inputs and an execution budget. An independent grader reruns its submission and reports physical accuracy and computational cost. The six tasks cover numerical kernels, engine tuning, labeling decisions, multiphase transport and potential selection.
 
 ## Task catalog
 
@@ -9,6 +9,11 @@
 | Voronoi collective variables | [Periodic soft coordination](tasks/voronoi/soft-coordination-cpu/) | Recover fractional occupancies under periodic boundaries and optimize the calculation at two workload sizes. |
 | Voronoi collective variables | [FP64 CUDA kernel](tasks/voronoi/soft-coordination-cuda/) | Implement the device kernel, pass an independent numerical reference and compare with the same-GPU starter. |
 | Engine performance | [Kokkos / PLUMED OPES tuning](tasks/engine/kokkos-opes-tuning/) | Select a physically qualified plan for each workload and defend its measured whole-step performance on confirmation blocks. |
+| Active learning | [CV-aware frame selection](tasks/active-learning/cv-frame-selection/) | Join disagreement and CV records, apply both gates and select labeling candidates with reproducible coverage. |
+| Multiphase transport | [Electrode-bubble audit](tasks/multiphase/oer-transfer-audit/) | Check oxygen inventories, signed ON−OFF transfer, grid sensitivity and sustained contact loss. |
+| Interatomic potentials | [DPA4C cost evidence](tasks/potentials/dpa4c-cost-evidence/) | Select a model under energy and force error limits and identify missing deployment evidence. |
+
+A **task** defines one agent deliverable and its verifier. A **benchmark** is a versioned collection of tasks, resource budgets and evaluation protocols. Cases within a task vary the evidence while preserving the submission contract. See the [research task roadmap](docs/research-task-roadmap.md).
 
 Each task is a self-contained [Harbor](https://harborframework.com/docs) directory. List the installed tasks with `python tools/catalog.py` (Python 3.11+). Discovery reads hardware requirements from each manifest. Hosted CI validates the catalog and runs CPU oracles with Docker. The CUDA task needs a GPU-enabled backend. The engine policy task grades in seconds on a CPU using paired measurements collected on a GPU. [Native engine measurement protocol](benchmarks/lammps/)
 

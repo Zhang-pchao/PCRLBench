@@ -1,0 +1,29 @@
+[
+  {
+    "models": [
+      {
+        "id": "DPA4-Nano",
+        "energy_mae": 8.02,
+        "force_mae": 0.776,
+        "training_h20_h": 283.2
+      },
+      {
+        "id": "DPA4C-Nano",
+        "energy_mae": 40.97,
+        "force_mae": 2.485,
+        "training_h20_h": 33.6
+      },
+      {
+        "id": "DPA4C-Plus",
+        "energy_mae": 16.77,
+        "force_mae": 1.383,
+        "training_h20_h": 340.9
+      }
+    ],
+    "energy_limit": 45,
+    "force_limit": 2.5,
+    "objective": "inference",
+    "workload": "same-frames/ASE/81/3090/fp32/energy+forces",
+    "timings": []
+  }
+]

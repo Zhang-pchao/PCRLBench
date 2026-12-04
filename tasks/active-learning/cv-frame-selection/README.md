@@ -1,0 +1,5 @@
+# CV-aware labeling selection
+
+This independent CPU exercise adapts the trust gate, region logic and coverage objective contributed by Pengchao Zhang to DPGEN2. The upstream tutorial used a 58-water soft-Voronoi/OPES example. Its 2,001 aligned frames yielded 723 trusted, 192 region-eligible and 40 selected frames. The upstream teacher-label smoke checked data plumbing. It supplies no first-principles accuracy label.
+
+Here all rows are generated for the exercise. Exact clock joins, explicit grid edges and deterministic tie breaking define this smaller contract. Production DPGEN2 also supports time alignment tolerances, quotas and further policies. The grader varies column order, identifiers and row order; it checks half-open limits, overlapping regions, ties, misalignment, and empty selections. Run `harbor run --path tasks/active-learning/cv-frame-selection --agent oracle`. [Tutorial and public artifacts](https://zhang-pchao.github.io/code/dpgen2-cv-filter) · [Merged upstream PR #372](https://github.com/deepmodeling/dpgen2/pull/372)

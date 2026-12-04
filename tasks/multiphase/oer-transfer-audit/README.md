@@ -1,0 +1,5 @@
+# Signed oxygen-transfer and event audit
+
+The agent audits a quantitative claim about a prescribed-current, seeded electrode bubble. Inventories are generated algebraically in integer picomoles and independently supplied as changes in two phases. A successful local component check, oxygen conservation, grid agreement and a sustained departure event each answer a different question. The grader includes growing OFF arms, negative and weak contrasts, an inconsistent inventory, and transient loss of contact. It checks the numerical response and all three judgments.
+
+The public task uses original synthetic cases and a specified four-electron oxygen source. It runs with Python on one CPU. It evaluates scientific judgment from a record; it does not simulate voltage feedback, calibrate wetting, establish continuum convergence, or predict real electrode departure. The 5% and event-window rules define this exercise. Run `harbor run --path tasks/multiphase/oer-transfer-audit --agent oracle`. [IUPAC definition of current efficiency](https://goldbook.iupac.org/terms/view/C01458)

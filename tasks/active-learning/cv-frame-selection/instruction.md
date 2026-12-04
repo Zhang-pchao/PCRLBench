@@ -1,0 +1,7 @@
+# Select a reproducible batch for labeling
+
+Write `/workspace/answer.py`. Read a JSON array of independent requests on stdin and print an equally ordered JSON array. Test your program with `python /workspace/answer.py < /opt/pcrl/example.json`.
+
+Each request describes one trajectory. `frames` contains [unique frame ID, time, maximum force disagreement in eV/Å]. `colvar` rows follow the labels in `fields`; `t` is time. Match them by exact time on the supplied discrete clock, independent of row order. Require a one-to-one match covering all frames and CV rows, finite inputs, and the requested fields. On a failed alignment, nonfinite value or missing required label return `{"error":"invalid_input"}` for that request. The configuration is otherwise valid.
+
+First apply the half-open `trust` interval to disagreement. In each named-by-position region AND its field bounds; union the regions, counting overlapping frames once. Every interval is lower-inclusive and upper-exclusive. Along each of the two named `axes`, `grid` provides [origin, upper, number of equal-width cells]; region-eligible values lie inside this grid. In each occupied cell select the eligible frame with greatest disagreement; ties go to the lexicographically smallest frame ID. Return `{"trusted":N,"eligible":M,"selected":[...]}` with IDs sorted lexicographically. These selected frames are candidates for a labeling budget. For the practice input the result is `[{"trusted":2,"eligible":2,"selected":["b"]}]`.
