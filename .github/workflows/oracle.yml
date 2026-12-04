@@ -1,0 +1,43 @@
+name: Validate tasks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    outputs:
+      paths: ${{ steps.list.outputs.paths }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: list
+        run: echo "paths=$(python tools/catalog.py --json)" >> "$GITHUB_OUTPUT"
+  oracle:
+    needs: catalog
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        path: ${{ fromJSON(needs.catalog.outputs.paths) }}
+    env:
+      TASK_PATH: ${{ matrix.path }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install harbor==0.28.0
+      - run: harbor run --path "$TASK_PATH" --agent oracle --job-name oracle --jobs-dir jobs
+      - name: Check actual oracle reward
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          trials = list(Path("jobs/oracle").glob("*/result.json"))
+          assert len(trials) == 1, trials
+          result = json.loads(trials[0].read_text())
+          assert result.get("exception_info") is None, result.get("exception_info")
+          assert result["verifier_result"]["rewards"]["reward"] == 1, result["verifier_result"]
+          PY
