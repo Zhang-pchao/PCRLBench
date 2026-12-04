@@ -1,0 +1,21 @@
+schema_version = "1.0"
+artifacts = ["/workspace/policy.py"]
+
+[metadata]
+name = "Select and validate a LAMMPS Kokkos / PLUMED OPES execution plan"
+domain = "engine"
+skills = ["performance-tuning", "matched-comparison", "bias-validation"]
+difficulty = "intermediate"
+
+[agent]
+network_mode = "no-network"
+timeout_sec = 600
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 90
+[environment]
+network_mode = "no-network"
+cpus = 1
+memory_mb = 512
+gpus = 0

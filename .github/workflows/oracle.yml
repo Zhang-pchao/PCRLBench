@@ -12,8 +12,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python tools/catalog.py
       - id: list
-        run: echo "paths=$(python tools/catalog.py --json)" >> "$GITHUB_OUTPUT"
+        run: echo "paths=$(python tools/catalog.py --resource cpu --json)" >> "$GITHUB_OUTPUT"
   oracle:
     needs: catalog
     runs-on: ubuntu-latest
