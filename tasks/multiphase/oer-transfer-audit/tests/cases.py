@@ -35,4 +35,13 @@ for i,(change, difference, corrupt, label) in enumerate([
     expected = dict(fine_pmol=change,transfer=label,local="fail" if case["local_flux_error"] > .05 else "pass",
                     event="observed" if index==1 else "censored")
     cases.append(dict(name=f"paired-budget-{i}",input=case,expected=expected))
+# Challenge each arm in isolation, including both current-carrying arms.
+from copy import deepcopy
+for grid in ("coarse","fine"):
+    for state in ("on","off"):
+        altered = deepcopy(cases[0])
+        altered["name"] = f"broken-balance-{grid}-{state}"
+        altered["input"][grid][state]["liquid_change_nmol"] += .02
+        altered["expected"]["transfer"] = "invalid_inventory"
+        cases.append(altered)
 print(json.dumps(cases))

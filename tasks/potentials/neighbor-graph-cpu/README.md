@@ -1,0 +1,3 @@
+# Periodic neighbor graph adapter, CPU
+
+The verifier independently enumerates the periodic images present in the fixture, computes their geometry, and reconciles them with reordered candidate slots. It checks exact directed edge identities and full offsets across cutoff boundaries, ignored padding, empty rows, permutations and undersized buffers. Complete buffers additionally expose a per-center unit-spring force diagnostic. The CUDA companion uses the same geometry and slot contract. These tasks isolate one engine-to-model data path; neither requires a DPA checkpoint. [Production graph entry](https://github.com/deepmodeling/deepmd-kit/blob/4c3a598d98897b81e38953796d52708fb182b15d/source/lmp/pair_deepmd_kokkos.cpp#L584)

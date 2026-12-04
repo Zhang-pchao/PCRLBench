@@ -1,0 +1,21 @@
+schema_version = "1.0"
+artifacts = ["/workspace/volume.py"]
+
+[metadata]
+name = "Repair axisymmetric VOF gas-volume integration"
+domain = "multiphase"
+skills = ["cut-cell","axisymmetric-geometry","scientific-diagnostics"]
+difficulty = "advanced"
+
+[agent]
+network_mode = "no-network"
+timeout_sec = 900
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 180
+[environment]
+network_mode = "no-network"
+cpus = 1
+memory_mb = 512
+gpus = 0

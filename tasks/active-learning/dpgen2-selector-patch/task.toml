@@ -1,0 +1,21 @@
+schema_version = "1.0"
+artifacts = ["/workspace/selector.py"]
+
+[metadata]
+name = "Patch a backward-compatible multi-trajectory CV selector"
+domain = "active-learning"
+skills = ["workflow-integration","provenance","time-alignment"]
+difficulty = "advanced"
+
+[agent]
+network_mode = "no-network"
+timeout_sec = 900
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 180
+[environment]
+network_mode = "no-network"
+cpus = 1
+memory_mb = 512
+gpus = 0

@@ -1,0 +1,21 @@
+schema_version = "1.0"
+artifacts = ["/workspace/submission.cu"]
+
+[metadata]
+name = "Build a periodic neighbor graph without a host count round trip"
+domain = "potentials"
+skills = ["cuda","neighbor-list","capacity","performance"]
+difficulty = "advanced"
+
+[agent]
+network_mode = "no-network"
+timeout_sec = 900
+[verifier]
+environment_mode = "separate"
+network_mode = "no-network"
+timeout_sec = 180
+[environment]
+network_mode = "no-network"
+cpus = 2
+memory_mb = 4096
+gpus = 1

@@ -1,6 +1,6 @@
 # Research tasks and evidence milestones
 
-## Current release
+## Scientific decision and data-selection tasks
 
 | Task | Public source or data basis | Independent grading target |
 |---|---|---|
@@ -10,8 +10,20 @@
 
 Each task runs on one CPU without training, CFD integration or remote APIs. The open development solution and cases can be inspected. A blind evaluation requires separate instances and repeat attempts recording model, harness, budget, errors and first-pass vs repaired results. Oracle runs qualify the task.
 
+## Engineering tasks and measured boundaries
+
+| Task | Submission | Independent evidence |
+|---|---|---|
+| [Workflow patch](../tasks/active-learning/dpgen2-selector-patch/) | Edit an importable selector consumed by a fixed caller | Validate old configurations, multiple real COLVAR files, frame identity, total budget, actual written XYZ and audit. A separate upstream comparison checks uncapped eligible IDs, times and CV values. |
+| [CPU graph](../tasks/potentials/neighbor-graph-cpu/) | Repair periodic candidate-to-edge mapping | Compare to dense periodic image enumeration, including strict cutoff, row order, global capacity and per-center force. |
+| [CUDA graph](../tasks/potentials/neighbor-graph-cuda/) | Compact edges with a count/scan/pack interface | Bound the output, retain full counts, check edge identities and sparse/dense latency on the same GPU. Compare explicit host edge-count reads. |
+| [VOF volume](../tasks/multiphase/axisymmetric-vof-volume/) | Integrate an axisymmetric reconstructed gas region | Check exact volumes of annuli/frusta, both clipping orientations, unequal cell sizes and convergence toward a hemisphere. |
+
+The Kokkos/OPES task evaluates configuration decisions on recorded engine measurements. The DPA4C cost task evaluates use of validation and deployment evidence. For source-level performance, use the graph pair. The original CPU and CUDA Voronoi tasks have separate starter and tuned targets. Cite the task revision and each verdict when comparing agents. Earlier grades can be replayed at [the six-task release](https://github.com/Zhang-pchao/PCRLBench/tree/87b1a8e3cb96f4a16f9982ed2962a2c470246244).
+
 ## Next milestones and stopping criteria
 
-1. **Active learning.** Compare an independently written adapter to a pinned upstream DPGEN2 selector on the shared semantics, using matching time tolerance, bin edges, quotas, and provenance. Reconcile selected identifiers and counts. The public tutorial's 2,001 → 723 → 192 → 40 counts specify one trace. A downstream claim about training value needs matched DFT-label budgets, same trainer and held-out errors across replicates. [Guide](https://zhang-pchao.github.io/code/dpgen2-cv-filter) · [Upstream contract](https://github.com/deepmodeling/dpgen2/pull/372)
-2. **Bubble transport.** A proposed next component task uses a stationary hemispherical cap, a reflecting plane and an absorbing interface. Compare uptake from an annular source against a diffusion reference, with a bounded domain/time error and a species inventory. Treat failure, pass and insufficient evidence separately. Moving contact lines and material-specific departure require independent data, a calibrated wetting model and observations long enough for the declared sustained event. The current task uses synthetic assessment cases.
-3. **DPA4C.** First qualify export parity on fixed frames. For a speed comparison run the same checkpoint through two deployment paths within one interface, with synchronized uncached E+F requests, warm-up, repeated paired timings and cold costs reported separately. For a model comparison fix charge/spin, energy convention, domain, test split, accuracy thresholds and batch size. Select the cheapest qualified model only where the required observations exist. For a direct source attribution use pinned baseline/candidate builds, equal hardware and fixed weights. [DeePMD-kit architecture](https://github.com/deepmodeling/deepmd-kit/blob/e5a3340476e8dcd9cedcbe2f9da8131f74f7da3e/doc/model/dpa4c.md) · [CUDA/Kokkos measurements](https://github.com/deepmodeling/deepmd-kit/pull/6110) · [Existing PCRLBench parity check](../benchmarks/lammps/README.md)
+1. **Active learning.** The bounded workflow patch now checks multi-trajectory alignment, candidate eligibility and provenance. The separate pinned upstream check matched eligible frame IDs and audit fields in 13 uncapped inputs. A full-policy comparison would also require identical quota, grid and sampling rules. Downstream scientific utility needs a matched labeling budget, trainer and independent test set.
+2. **Bubble transport.** The geometric diagnostic is runnable. A subsequent stationary-cap diffusion reference would test transport independently. For moving-system departure, establish source and wetting controls, convergence and a sufficiently long event window.
+3. **DPA4C.** The isolated CUDA graph and the native [whole-step deployment experiment](../benchmarks/lammps/README.md) have different interventions. Attribution to a production graph-builder patch requires replacing that specific path in a matched LAMMPS binary with other model operations held fixed.
+4. **Agents.** Run independent blind attempts at fixed budgets and report by task and resource class. Oracle acceptance calibrates the grader.

@@ -1,0 +1,5 @@
+# Build a periodic neighbor graph for a model adapter
+
+Edit `/workspace/builder.py`. The caller supplies positions in Å, orthorhombic lengths in Å, cutoff in Å, equal-width candidate rows and a nonnegative edge-buffer capacity. Each slot [j,sx,sy,sz] specifies the neighbor atom and its explicit lattice image. Ignore padding (j=-1) and zero-image self edges. Test the squared length of `pos[j] + shift*box - pos[center]` strictly against the squared cutoff. Keep valid directed slots in original row-major order. Two different images of the same atom may both be valid.
+
+Return (offsets, slots). offsets is the uncapped CSR prefix array of length centers+1, starting at zero. slots contains the prefix that fits in capacity, encoded as center*row_width+column. The caller can resize from offsets[-1] and retry. Its force diagnostic on complete graphs sums the harmonic edge displacement per center. The starter loses image and capacity information. Test the public caller with `python /opt/pcrl/driver.py /workspace/builder.py < /opt/pcrl/example.json`.

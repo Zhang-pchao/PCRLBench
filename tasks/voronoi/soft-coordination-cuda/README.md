@@ -16,3 +16,5 @@ This kernel is independently implemented for the benchmark. PLUMED also implemen
 ## Native reference trial
 
 On one RTX 3090 with seed 73, the largest absolute occupancy error on the six untimed edge cases was 3.11e−15. For 64 centers × 256 probes, starter time divided by example-solution time was 21.96 [20.81, 22.87]. For 383 × 1,024 it was 108.17 [108.05, 108.77]. Both comparisons use the deliberately serial-per-probe device starter including output zeroing. The starter itself passed the baseline gate; an empty kernel and a missing artifact failed. These are native CUDA calibration results. GPU Harbor-container qualification and blinded model trials are separate milestones.
+
+The engineering revision additionally measures a fixed optimized in-task control in each paired batch. Report `passed` (basic) and `meets_tuned_target` (stretch) independently. In a new native seed-73 trial on RTX 3090, the starter attained only the basic gate, and the example solution attained both. Tuned/submission median ratios for the example were 0.987 and 1.001 at the two sizes. This comparator measures the exercise's fixed implementation.

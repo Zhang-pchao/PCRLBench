@@ -12,6 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python tools/check_grading_regressions.py
       - run: python tools/catalog.py
       - id: list
         run: echo "paths=$(python tools/catalog.py --resource cpu --json)" >> "$GITHUB_OUTPUT"

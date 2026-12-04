@@ -55,3 +55,13 @@ Run `export_records.py --task <development-task-directory> <measurements.json> .
 2. Hold LAMMPS fixed and cross PLUMED revisions and CPU/CUDA backends; include workloads on both sides of the reduction crossover. Check derivatives and virial against a separate reference.
 3. Compare DPA4 and DPA4C only after selecting compatible released checkpoints, a shared chemical domain, charge/spin and an independent accuracy target. Within ASE, compare uncached energy+force requests at fixed batch size, precision, synchronization and warm-up. Within LAMMPS, measure matched MD steps. Record cold-start/export cost separately.
 4. Freeze new instances and run model-driven trials on a GPU-enabled isolated backend. Archive submission, model/harness versions, resource budget, errors, timing intervals and failure reasons. Treat this public suite as development material.
+
+## Same-checkpoint whole-step deployment comparison
+
+On one RTX 3090, the original frozen DPA4C Nano graph archive and its compressed derivative ran through the same `deepmd/kk` binary on the same synthetic 192-atom O/H input, one rank, one thread and no PLUMED bias. Each paired arm ran 24 warm-up and 64 measured NVE steps. On nine order-balanced pairs, per-arm medians were **2.11056 ms/step frozen** and **0.14057 ms/step compressed**. The median paired frozen/compressed ratio was **15.015 [14.813, 15.397]**. The maximum differences on the identical initial frame were 1.44e−7 eV/atom and 1.21e−5 eV/Å per force component. All 18 logs identified the Kokkos device neighbor path. These repeated starts exercise one geometry and checkpoint. Compression changes the model execution path as a whole. The standalone neighbor-graph submission is not linked into this binary.
+
+Use the model preparation, environment and checkpoint from the replay section above. The original frozen archive in the measured run had SHA-256 `88fca20d273f6acb899acbacb90da163cb85af27970f13290b742b69f20e6227`.
+
+```sh
+python benchmarks/lammps/compare_deployment.py --frozen frozen.pt2 --compressed compressed.pt2 --output results/deployment
+```

@@ -5,7 +5,7 @@ mkdir -p /logs/verifier
 chmod 700 /tests /logs/verifier
 cd /logs/verifier
 python /tests/cases.py > cases.json
-python -c 'import json; print(json.dumps([c["input"] for c in json.load(open("cases.json"))]))' > inputs.json
+python -c 'import json; print(json.dumps([c["input"] for c in json.load(open("cases.json"))]).replace("Infinity", "1e999"))' > inputs.json
 status=0
 if test -f /workspace/answer.py && ! test -L /workspace/answer.py; then
   install -m 0444 /workspace/answer.py /tmp/pcrl-answer.py

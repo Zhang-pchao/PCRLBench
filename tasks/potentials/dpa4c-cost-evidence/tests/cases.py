@@ -36,5 +36,9 @@ add("both-fail-parity",dict(q,timings=[dict(slow,energy_delta=.01),dict(fast,for
     [a,b],"no_qualified_runtime")
 add("missing-training-cost",dict(q,objective="training",models=[dict(m,training_h20_h=None) for m in q["models"]],
                                  timings=[]),[a,b],"insufficient_evidence")
+# A single outlier favors the other model by minimum but loses by median.
+for winner,loser in ((a,b),(b,a)):
+    add(f"outlier-{winner}",dict(q,timings=[row(loser,[.1,9,10]),row(winner,[2,3,4])]),
+        [a,b],"lowest_measured_cost",winner)
 rng.shuffle(cases)
 print(json.dumps(cases))

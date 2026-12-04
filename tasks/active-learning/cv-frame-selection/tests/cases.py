@@ -55,4 +55,12 @@ for i in range(4):
                    regions=[{"cv1":[0,n],"cv2":[0,n]}])
     cases.append(dict(name=f"generated-cells-{i}",input=request,
                       expected=dict(trusted=inside+1,eligible=inside,selected=sorted(winners))))
-print(json.dumps(cases))
+# A valid JSON number outside binary64 range occurs in an auxiliary column.
+# A reader that checks only the selected axes will silently accept this row.
+bad = copy.deepcopy(request)
+bad["fields"].append("aux")
+for row in bad["colvar"]:
+    row.append(0.)
+bad["colvar"][0][-1] = float("inf")
+cases.append(dict(name="nonfinite-unused-COLVAR",input=bad,expected={"error":"invalid_input"}))
+print(json.dumps(cases).replace("Infinity", "1e999"))
