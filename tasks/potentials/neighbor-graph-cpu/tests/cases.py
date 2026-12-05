@@ -1,4 +1,4 @@
-"""Use dense enumeration before mapping geometric edges to input slots."""
+"""Use dense enumeration on continuous FP64 geometry before mapping edges to input slots."""
 import itertools
 import json
 import math
@@ -6,24 +6,37 @@ import random
 
 rng = random.SystemRandom()
 cases = []
-for scale, cutoff in enumerate((1.0, 2.25, 4.125)):
+
+for scale, (cutoff, box, shift_lim) in enumerate(
+    (
+        (1.75, [3.1, 4.3, 5.2], 1),
+        (2.85, [2.3, 3.7, 4.1], 2),   # box[0] < cutoff -> tests |shift| = 2 and multi-image self edges!
+        (4.15, [2.9, 3.9, 4.8], 2),
+    )
+):
+    # Continuous float64 coordinates including outside [0, box) and near-cutoff FP64 probes.
+    # Near-cutoff pairs sit at cutoff +/- 1e-8 so FP32 rounding misclassifies them.
     coords = [
-        [0.0, 0.0, 0.0],
-        [1.0, 0.0, 0.0],
-        [2.75, 0.25, 0.0],
-        [0.5, 0.5, 0.5],
-        [0.0, 1.0, 0.0],
+        [0.123456789123, -0.456789123456, 0.789123456789],
+        [0.123456789123 + cutoff - 1e-8, -0.456789123456, 0.789123456789],
+        [0.123456789123 + cutoff + 1e-8, -0.456789123456, 0.789123456789],
+        [0.123456789123, -0.456789123456 + cutoff, 0.789123456789],  # exact cutoff -> excluded
+        [
+            rng.uniform(-box[0], 2 * box[0]),
+            rng.uniform(-box[1], 2 * box[1]),
+            rng.uniform(-box[2], 2 * box[2]),
+        ],
     ]
     rng.shuffle(coords)
-    box = [3.0, 4.0, 5.0]
-    images = list(itertools.product(range(-1, 2), repeat=3))
+    images = list(itertools.product(range(-shift_lim, shift_lim + 1), repeat=3))
     edges = {}
+    c2 = cutoff * cutoff
     for i, center in enumerate(coords):
         for j, target in enumerate(coords):
             for shift in images:
-                point = [a + b * s for a, b, s in zip(target, box, shift)]
-                if (i != j or any(shift)) and math.dist(center, point) < cutoff:
-                    edges[(i, j, *shift)] = [b - a for a, b in zip(center, point)]
+                disp = [target[k] + box[k] * shift[k] - center[k] for k in range(3)]
+                if (i != j or any(shift)) and sum(x * x for x in disp) < c2:
+                    edges[(i, j, *shift)] = disp
     rows = []
     offsets = [0]
     slots = []
@@ -43,7 +56,8 @@ for scale, cutoff in enumerate((1.0, 2.25, 4.125)):
         rows.append(row)
         forces.append(f)
         offsets.append(len(slots))
-    for cap in [0, max(0, len(slots) - 1), len(slots), len(slots) + 9]:
+    caps = sorted({0, len(slots) // 2, max(0, len(slots) - 1), len(slots), len(slots) + 9})
+    for cap in caps:
         c = dict(pos=coords, box=box, rows=rows, cutoff=cutoff, capacity=cap)
         cases.append(
             dict(
@@ -56,4 +70,5 @@ for scale, cutoff in enumerate((1.0, 2.25, 4.125)):
                 ),
             )
         )
+
 print(json.dumps(cases))

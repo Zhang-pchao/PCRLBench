@@ -1,25 +1,32 @@
 # PCRLBench
 
-**Verifiable research tasks for AI agents in physical chemistry.** An agent receives a scientific question, local inputs and an execution budget. An independent grader reruns its submission and reports physical accuracy and computational cost. The catalog includes ten tasks spanning implementation, numerical diagnostics, configuration tuning and scientific decisions.
+**Verifiable research tasks for AI agents in physical chemistry.** An agent receives a scientific question, local inputs and an execution budget. An independent grader reruns its submission and reports physical accuracy and computational cost. The catalog includes ten tasks split into five **core engineering/physics tasks** and five **auxiliary diagnostic/rule probes**—report both groups separately so specification-translation probes do not obscure engineering capability.
 
 ## Task catalog
 
-| Family | Task | What the agent must demonstrate |
-|---|---|---|
-| Voronoi collective variables | [Periodic soft coordination](tasks/voronoi/soft-coordination-cpu/) | Recover fractional occupancies under periodic boundaries and optimize the calculation at two workload sizes. |
-| Voronoi collective variables | [FP64 CUDA kernel](tasks/voronoi/soft-coordination-cuda/) | Implement the device kernel, pass an independent numerical reference and compare with the same-GPU starter. |
-| Engine performance | [Kokkos / PLUMED OPES tuning](tasks/engine/kokkos-opes-tuning/) | Select a physically qualified plan for each workload and defend its measured whole-step performance on confirmation blocks. |
-| Active learning | [CV-aware frame selection](tasks/active-learning/cv-frame-selection/) | Join disagreement and CV records, apply both gates and select labeling candidates with reproducible coverage. |
-| Multiphase transport | [Electrode-bubble audit](tasks/multiphase/oer-transfer-audit/) | Check oxygen inventories, signed ON−OFF transfer, grid sensitivity and sustained contact loss. |
-| Interatomic potentials | [DPA4C cost evidence](tasks/potentials/dpa4c-cost-evidence/) | Select a model under energy and force error limits and identify missing deployment evidence. |
-| Active learning | [DPGEN2 workflow patch](tasks/active-learning/dpgen2-selector-patch/) | Add a COLVAR filter to an existing labeling caller, preserve legacy behavior and reconcile the emitted XYZ frames and audit. |
-| Interatomic potentials | [Neighbor graph on CPU](tasks/potentials/neighbor-graph-cpu/) | Reconstruct per-center edge offsets, periodic image identities, forces and retry capacity. |
-| Interatomic potentials | [Neighbor graph on CUDA](tasks/potentials/neighbor-graph-cuda/) | Compact edges on device and compare sparse/dense latency and edge-count readbacks. |
-| Multiphase transport | [Axisymmetric VOF volume](tasks/multiphase/axisymmetric-vof-volume/) | Integrate pure and mixed cells and verify a hemisphere under refinement. |
+### Core engineering and physics tasks
 
-A **task** defines one agent deliverable and its verifier. A **benchmark** is a versioned collection of tasks, resource budgets and evaluation protocols. Cases within a task vary the evidence while preserving the submission contract. See the [research task roadmap](docs/research-task-roadmap.md).
+| Family | Task | Resource | What the agent must demonstrate |
+|---|---|---|---|
+| Multiphase transport | [Axisymmetric VOF volume](tasks/multiphase/axisymmetric-vof-volume/) | CPU | Derive exact revolved gas integration for pure, mixed, empty/full and negative-z cut cells across 12 orders of magnitude in volume. |
+| Voronoi collective variables | [Periodic soft coordination](tasks/voronoi/soft-coordination-cpu/) | CPU | Recover FP64 fractional occupancies under periodic boundaries, beat the naive starter and match the tuned NumPy control under startup-excluded parent timing. |
+| Voronoi collective variables | [FP64 CUDA kernel](tasks/voronoi/soft-coordination-cuda/) | GPU | Author a CUDA kernel and launch configuration (`submission.py`), beat the serial starter and stay within 15% of an independent tuned CUDA kernel on rotated poisoned buffers. |
+| Interatomic potentials | [Neighbor graph on CUDA](tasks/potentials/neighbor-graph-cuda/) | GPU | Compact periodic FP64 edges on device (`submission.py`), pass hardware CUDA Stream Capture (zero host readbacks/syncs) and match a multi-warp control on rotated buffers. |
+| Active learning | [DPGEN2 workflow patch](tasks/active-learning/dpgen2-selector-patch/) | CPU | Add a real PLUMED COLVAR filter (comments, headers, clock alignment, monotonicity, provenance) to a multi-trajectory XYZ caller while preserving legacy behavior. |
 
-Each task is a self-contained [Harbor](https://harborframework.com/docs) directory. List the installed tasks with `python tools/catalog.py` (Python 3.11+). Discovery reads hardware requirements from each manifest. Hosted CI validates the catalog and runs CPU oracles with Docker. Both CUDA tasks need a GPU-enabled backend. The engine policy task grades in seconds on a CPU using paired measurements collected on a GPU. [Native engine measurement protocol](benchmarks/lammps/)
+### Auxiliary diagnostic and rule probes
+
+| Family | Task | Resource | What the agent must demonstrate |
+|---|---|---|---|
+| Interatomic potentials | [Neighbor graph on CPU](tasks/potentials/neighbor-graph-cpu/) | CPU | Reconstruct per-center FP64 periodic edge offsets (`±1e-8` cutoff precision, `|shift| = 2`), overflow capacity and harmonic forces. |
+| Engine performance | [Kokkos / PLUMED OPES tuning](tasks/engine/kokkos-opes-tuning/) | CPU | Enforce all physical error/deposition gates across calibration/confirmation blocks and distinguish `improved`, `regressed`, `within_margin` and one-sided `unresolved` intervals. |
+| Active learning | [CV-aware frame selection](tasks/active-learning/cv-frame-selection/) | CPU | Join disagreement and CV records, validate frames/rows, and select representatives on asymmetric non-unit grids. |
+| Multiphase transport | [Electrode-bubble audit](tasks/multiphase/oer-transfer-audit/) | CPU | Check two-sided Faradaic oxygen balances, signed ON−OFF transfer, `|fine|`-normalized grid sensitivity and resettable contact-loss hold durations. |
+| Interatomic potentials | [DPA4C cost evidence](tasks/potentials/dpa4c-cost-evidence/) | CPU | Filter by accuracy and tight E/F parity tolerances, handle partial missing costs/ties, and return `unresolved` when paired warm timings overlap. |
+
+A **task** defines one agent deliverable and its verifier. A **benchmark** is a versioned collection of tasks, resource budgets and evaluation protocols. See the [research task roadmap](docs/research-task-roadmap.md).
+
+Each task is a self-contained [Harbor](https://harborframework.com/docs) directory. List tasks with `python tools/catalog.py` (Python 3.11+). Run `python tools/check_grading_regressions.py` to execute the 42-mutant + valid-alternative regression suite across the seven stdlib CPU tasks. Hosted CI validates the catalog, mutation regressions, CPU Voronoi grading unit tests, and all eight CPU oracles in Harbor/Docker. Both CUDA tasks require a GPU-enabled backend (CUDA 12.4+ driver). [Native engine measurement protocol](benchmarks/lammps/)
 
 ## Try the first task
 
@@ -47,11 +54,11 @@ python -m pip install harbor==0.28.0
 harbor run --path tasks/voronoi/soft-coordination-cpu --agent oracle
 ```
 
-The fresh verifier receives the submitted file, generates its own test inputs and writes `reward.txt` and `metrics.json`. The JSON includes physics errors, paired elapsed times, interval bounds, seed and verdicts for both baselines. The public solution and test code make this a reproducible development benchmark. A formal held-out evaluation needs private instances and independent repeat trials.
+The fresh verifier receives the submitted file, generates its own test inputs and writes `reward.txt` and `metrics.json`. The public solution and test code make this a reproducible development benchmark. A formal held-out evaluation needs private instances, unseen task families and independent repeat trials.
 
 ### Running Codex
 
-Harbor's installed Codex agent needs a model connection and setup-time package access. For an API-key run with the default OpenAI endpoint, configure `OPENAI_API_KEY` in the operator environment, set `PCRL_MODEL` to a supported `openai/<model-id>`, and set `PCRL_CODEX_VERSION` to the CLI release used in the comparison. The following is the invocation template for Linux Docker and the supplied Debian image. Harbor uses separate setup, agent and verifier network policies.
+Harbor's installed Codex agent needs a model connection and setup-time package access. For an API-key run with the default OpenAI endpoint, configure `OPENAI_API_KEY` in the operator environment, set `PCRL_MODEL` to a supported `openai/<model-id>`, and set `PCRL_CODEX_VERSION` to the CLI release used in the comparison.
 
 ```sh
 harbor run --path tasks/voronoi/soft-coordination-cpu --agent codex \
@@ -65,10 +72,10 @@ harbor run --path tasks/voronoi/soft-coordination-cpu --agent codex \
 
 Keep raw model traces with the operator. Record model, CLI and harness versions, budget, task revision and independent trial count when reporting a model result. CI runs a credential-free oracle.
 
-## Reading the first CPU task result
+## Reading performance task results
 
-- **Physical correctness.** Numerical agreement is required on the edge cases and on every timed workload. A fast wrong answer fails.
-- **Task pass.** At both scales, the program must be correct and demonstrably within 10% of the readable starter's time, or faster. Timing uncertainty can leave the comparison unresolved.
-- **Optimized target.** A separate field records whether the submission meets the same margin against the fixed optimized NumPy control. Exceeding that control on this task is evidence about this kernel and workload. A qualification against a PLUMED/LAMMPS implementation requires matched engine runs.
+- **Physical correctness.** Numerical agreement (FP64) is required on edge cases and every timed batch. A fast wrong answer or a stateful cache that fails rotated poisoned buffers receives `reward = 0`.
+- **Task pass (`reward = 1`).** All three performance tasks (`soft-coordination-cpu`, `soft-coordination-cuda`, `neighbor-graph-cuda`) require verified improvement over the unoptimized starter (`lower_bound > 1.10`) **and** staying close to an independent tuned comparator (`lower_bound ≥ 1/1.25` on CPU, `≥ 1/1.15` on GPU). Submitting an unmodified starter fails with `reward = 0`. On `neighbor-graph-cuda`, the submission must also pass hardware CUDA Stream Capture (zero host readbacks/syncs).
+- **Tuned stretch target.** `meets_tuned_target` records matching the independent tuned comparator within 10% (`lower_bound ≥ 1/1.10`) at both scales.
 
-Further milestones include coordinate derivatives, neighbor-list accuracy and an old/new engine build comparison at matched accuracy. The roadmap and measurement boundaries are in the [engine protocol](benchmarks/lammps/README.md). [CPU task notes](tasks/voronoi/soft-coordination-cpu/README.md) · [Adding a task family](CONTRIBUTING.md)
+Further milestones include analytical coordinate derivatives/virials, private unseen task families (`Q01`/`S02`), GPU Harbor container qualification and blinded multi-model ablations. [Engine protocol](benchmarks/lammps/README.md) · [CPU task notes](tasks/voronoi/soft-coordination-cpu/README.md) · [Adding a task family](CONTRIBUTING.md)

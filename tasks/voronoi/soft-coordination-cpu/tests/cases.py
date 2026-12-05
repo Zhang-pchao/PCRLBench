@@ -41,15 +41,25 @@ def physics_cases(rng):
     ordinary = batch(rng, 4, 7, 13)
     yield "general", ordinary
     image = dict(ordinary)
-    image["probes"] = ordinary["probes"] + ordinary["box"][:, None, :] * [2, -3, 4]
+    image["probes"] = ordinary["probes"] + ordinary["box"][:, None, :] * [17, -23, 41]
     yield "periodic_images", image
     permuted = dict(ordinary)
     permuted["centers"] = ordinary["centers"][:, ::-1, :]
     permuted["probes"] = ordinary["probes"][:, ::-1, :]
     yield "atom_order", permuted
+    # Equidistant non-coincident centers straddling a periodic boundary.
+    tie = {
+        "box": np.array([[2.1, 2.5, 3.1]]),
+        "centers": np.array([[[0.01, 0.0, 0.0], [1.0, 0.0, 0.0], [0.2, 1.0, 1.0]]]),
+        "probes": np.array([[[2.09, 0.0, 0.0], [0.505, 0.0, 0.0], [1.555, 0.0, 0.0]]]),
+        "kappa": np.array([10.0]),
+    }
+    yield "equidistant_periodic_tie", tie
     extremes = batch(rng, 3, 3, 5)
     extremes["centers"][:, 1] = extremes["centers"][:, 0]
     extremes["kappa"] = np.array([0.0, 7.0, 1e5])
     yield "coincident_and_extreme", extremes
     yield "single_center", batch(rng, 2, 1, 5)
     yield "empty_probes", batch(rng, 2, 3, 0)
+    # Multi-chunk probe count exercising blocked accumulation (>16 chunks at block=256).
+    yield "large_probes_chunked", batch(rng, 1, 64, 4096)

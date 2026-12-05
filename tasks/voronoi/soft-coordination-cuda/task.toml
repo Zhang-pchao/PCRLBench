@@ -1,5 +1,5 @@
 schema_version = "1.0"
-artifacts = ["/workspace/submission.cu"]
+artifacts = ["/workspace/submission.py"]
 
 [metadata]
 name = "Optimize a periodic FP64 Voronoi CUDA kernel"

@@ -8,8 +8,10 @@ from pathlib import Path
 import platform
 import random
 import secrets
+import select
 import shutil
 import statistics
+import struct
 import subprocess
 import sys
 import tempfile
@@ -20,35 +22,86 @@ import numpy as np
 from cases import batch, encode, physics_cases, reference
 
 
-SCALES = {"small": (36, 16, 64), "medium": (24, 64, 192)}
+SCALES = {"small": (80, 24, 96), "medium": (64, 64, 256)}
 PAIRS = 9
 ATOL = 1e-9
 RTOL = 1e-11
 MARGIN = 1.10
+TUNED_PASS_MARGIN = 1.25
 
 
 class SubmissionError(Exception):
     pass
 
 
+def _read_exact_deadline(stream, n, deadline):
+    chunks = []
+    remaining = n
+    fd = stream.fileno()
+    while remaining > 0:
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise subprocess.TimeoutExpired("worker", 20)
+        ready, _, _ = select.select([fd], [], [], left)
+        if not ready:
+            raise subprocess.TimeoutExpired("worker", 20)
+        chunk = os.read(fd, remaining)
+        if not chunk:
+            raise EOFError("unexpected EOF from worker")
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
+
+
 def invoke(worker, path, payload, directory, credentials):
-    # Fresh process for each arm. The evaluator owns the clock and input bytes.
-    env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
-           "OMP_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"}
-    started = time.perf_counter_ns()
+    # Fresh process per arm. Python/NumPy startup finishes before PCRL_READY,
+    # and interpreter teardown runs after the length-framed output arrives.
+    env = {
+        **os.environ,
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    with subprocess.Popen(
+        [sys.executable, "-I", "-B", str(worker), "--ready", str(path)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        cwd=directory,
+        env=env,
+        bufsize=0,
+        **credentials,
+    ) as proc:
+        try:
+            deadline = time.monotonic() + 20.0
+            ready = _read_exact_deadline(proc.stdout, len(b"PCRL_READY\n"), deadline)
+            if ready != b"PCRL_READY\n":
+                raise SubmissionError("worker_startup_failed")
+            started = time.perf_counter_ns()
+            proc.stdin.write(struct.pack("<Q", len(payload)))
+            proc.stdin.write(payload)
+            proc.stdin.flush()
+            out_len = struct.unpack("<Q", _read_exact_deadline(proc.stdout, 8, deadline))[0]
+            if out_len > 64 * 1024 * 1024:
+                raise SubmissionError("invalid_output")
+            stdout_bytes = _read_exact_deadline(proc.stdout, out_len, deadline)
+            elapsed = (time.perf_counter_ns() - started) * 1e-9
+            proc.stdin.close()
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired as exc:
+            proc.kill()
+            proc.wait(timeout=5)
+            raise SubmissionError("worker_timeout") from exc
+        except (EOFError, BrokenPipeError, OSError) as exc:
+            proc.kill()
+            proc.wait(timeout=5)
+            rc = proc.returncode
+            raise SubmissionError(f"worker_exit_{rc}" if rc else "invalid_output") from exc
+        if proc.returncode:
+            raise SubmissionError(f"worker_exit_{proc.returncode}")
     try:
-        proc = subprocess.run(
-            [sys.executable, "-I", "-B", str(worker), str(path)],
-            input=payload, capture_output=True, cwd=directory, env=env,
-            timeout=20, **credentials,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise SubmissionError("worker_timeout") from exc
-    elapsed = (time.perf_counter_ns() - started) * 1e-9
-    if proc.returncode:
-        raise SubmissionError(f"worker_exit_{proc.returncode}")
-    try:
-        result = np.load(io.BytesIO(proc.stdout), allow_pickle=False)
+        result = np.load(io.BytesIO(stdout_bytes), allow_pickle=False)
         if not isinstance(result, np.ndarray) or result.dtype != np.float64:
             raise ValueError("floating array required")
     except (OSError, ValueError, EOFError) as exc:
@@ -78,8 +131,12 @@ def performance(pairs, comparator="starter"):
         decision = "slower"
     else:
         decision = "unresolved"
-    return {"decision": decision, "median_speed_ratio": statistics.median(ratios),
-            "ratio_interval": [low, high], "interval_coverage": 0.9609375}
+    return {
+        "decision": decision,
+        "median_speed_ratio": statistics.median(ratios),
+        "ratio_interval": [low, high],
+        "interval_coverage": 0.9609375,
+    }
 
 
 def evaluate(args, report):
@@ -94,6 +151,7 @@ def evaluate(args, report):
     credentials = {}
     if args.drop_privileges:
         import pwd
+
         guest = pwd.getpwnam("nobody")
         credentials = {"user": guest.pw_uid, "group": guest.pw_gid, "extra_groups": []}
     with tempfile.TemporaryDirectory() as tmp:
@@ -106,7 +164,6 @@ def evaluate(args, report):
         starter = args.environment / "starter.py"
 
         def measure(path, payload):
-            # Expose only the current arm. Grader sources stay outside the worker directory.
             if active.exists():
                 active.unlink()
             shutil.copyfile(path, active)
@@ -153,14 +210,21 @@ def evaluate(args, report):
                         raise
                 observations.append(row)
             report["performance"][scale] = {
-                "starter": performance(observations), "tuned": performance(observations, "tuned"),
+                "starter": performance(observations),
+                "tuned": performance(observations, "tuned"),
                 "observations": observations,
             }
         report.pop("current_case")
-    report["passed"] = all(m["starter"]["decision"] in {"competitive", "improved"}
-                           for m in report["performance"].values())
+    # Task pass requires verified improvement over the naive starter (lower bound > 1.10)
+    # AND staying within 25% of the tuned NumPy control at both scales (starter fails!).
+    report["passed"] = all(
+        m["starter"]["decision"] == "improved"
+        and m["tuned"]["ratio_interval"][0] >= 1 / TUNED_PASS_MARGIN
+        for m in report["performance"].values()
+    )
     report["meets_tuned_target"] = all(
-        m["tuned"]["decision"] in {"competitive", "improved"} for m in report["performance"].values()
+        m["tuned"]["decision"] in {"competitive", "improved"}
+        for m in report["performance"].values()
     )
     if not report["passed"]:
         report["failure"] = "performance_criterion"
@@ -176,21 +240,38 @@ def main():
     args = parser.parse_args()
     args.environment = args.environment.resolve()
     args.seed = secrets.randbits(32) if args.seed is None else args.seed
-    report = {"seed": args.seed, "execution": "no_valid_output", "physics": {},
-              "physics_passed": False, "performance": {}, "passed": False,
-              "python": platform.python_version(), "numpy": np.__version__,
-              "architecture": platform.machine()}
+    report = {
+        "seed": args.seed,
+        "execution": "no_valid_output",
+        "physics": {},
+        "physics_passed": False,
+        "performance": {},
+        "passed": False,
+        "meets_tuned_target": False,
+        "python": platform.python_version(),
+        "numpy": np.__version__,
+        "architecture": platform.machine(),
+    }
     try:
         evaluate(args, report)
     except SubmissionError as exc:
         report["failure"] = str(exc)
-        # A timed workload is also a correctness test.
         report["physics_passed"] = False
     args.report.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
-    print(json.dumps({"passed": report["passed"], "failure": report.get("failure"),
-                      "physics_passed": report["physics_passed"],
-                      "performance": {k: {c: v[c]["decision"] for c in ("starter", "tuned")}
-                                      for k, v in report["performance"].items()}}))
+    print(
+        json.dumps(
+            {
+                "passed": report["passed"],
+                "meets_tuned_target": report["meets_tuned_target"],
+                "failure": report.get("failure"),
+                "physics_passed": report["physics_passed"],
+                "performance": {
+                    k: {c: v[c]["decision"] for c in ("starter", "tuned")}
+                    for k, v in report["performance"].items()
+                },
+            }
+        )
+    )
 
 
 if __name__ == "__main__":

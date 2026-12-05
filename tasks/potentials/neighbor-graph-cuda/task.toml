@@ -1,10 +1,10 @@
 schema_version = "1.0"
-artifacts = ["/workspace/submission.cu"]
+artifacts = ["/workspace/submission.py"]
 
 [metadata]
 name = "Build a periodic neighbor graph without a host count round trip"
 domain = "potentials"
-skills = ["cuda","neighbor-list","capacity","performance"]
+skills = ["cuda", "neighbor-list", "capacity", "cuda-graph-capture", "performance"]
 difficulty = "advanced"
 
 [agent]

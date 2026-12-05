@@ -13,6 +13,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tools/check_grading_regressions.py
+      - run: python -m pip install numpy==2.4.0
+      - run: python -W error::ResourceWarning -m unittest discover -s tasks/voronoi/soft-coordination-cpu/tests -p 'test_*.py' -v
       - run: python tools/catalog.py
       - id: list
         run: echo "paths=$(python tools/catalog.py --resource cpu --json)" >> "$GITHUB_OUTPUT"
