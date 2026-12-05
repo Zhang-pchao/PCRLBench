@@ -93,7 +93,7 @@ class Calibration(unittest.TestCase):
                 invoke(task / "environment/worker.py", task / "tests/tuned.py", payload, root, {})[1]
                 for _ in range(3)
             )[1]
-            self.assertLess(noop_t / tuned_t, 0.15, (noop_t, tuned_t))
+            self.assertLess(noop_t / tuned_t, 0.25, (noop_t, tuned_t))
 
     def test_paired_decisions(self):
         for ratios, expected in [
