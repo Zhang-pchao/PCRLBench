@@ -26,7 +26,7 @@
 
 A **task** defines one agent deliverable and its verifier. A **benchmark** is a versioned collection of tasks, resource budgets and evaluation protocols. See the [research task roadmap](docs/research-task-roadmap.md).
 
-Each task is a self-contained [Harbor](https://harborframework.com/docs) directory. List tasks with `python tools/catalog.py` (Python 3.11+). Run `python tools/check_grading_regressions.py` to execute the 42-mutant + valid-alternative regression suite across the seven stdlib CPU tasks. Hosted CI validates the catalog, mutation regressions, CPU Voronoi grading unit tests, and all eight CPU oracles in Harbor/Docker. Both CUDA tasks require a GPU-enabled backend (CUDA 12.4+ driver). [Native engine measurement protocol](benchmarks/lammps/)
+Each task is a self-contained [Harbor](https://harborframework.com/docs) directory. List tasks with `python tools/catalog.py` (Python 3.11+). Run `python tools/check_grading_regressions.py` to execute the 42-mutant + valid-alternative regression suite across the seven stdlib CPU tasks. Hosted CI validates the catalog, mutation regressions, CPU Voronoi grading unit tests, and all eight CPU oracles in Harbor/Docker. Both CUDA tasks require a GPU-enabled backend (CUDA 12.4+ driver; container-verified from the exact public Dockerfiles via GPU-enabled Apptainer `--nv --containall --net --network none`). [Native engine measurement protocol](benchmarks/lammps/)
 
 ## Try the first task
 
@@ -56,21 +56,22 @@ harbor run --path tasks/voronoi/soft-coordination-cpu --agent oracle
 
 The fresh verifier receives the submitted file, generates its own test inputs and writes `reward.txt` and `metrics.json`. The public solution and test code make this a reproducible development benchmark. A formal held-out evaluation needs private instances, unseen task families and independent repeat trials.
 
-### Running Codex
+### Running an agent (model-agnostic)
 
-Harbor's installed Codex agent needs a model connection and setup-time package access. For an API-key run with the default OpenAI endpoint, configure `OPENAI_API_KEY` in the operator environment, set `PCRL_MODEL` to a supported `openai/<model-id>`, and set `PCRL_CODEX_VERSION` to the CLI release used in the comparison.
+PCRLBench is **agent- and model-agnostic**: every task interacts solely through its workspace files, local practice command, and Harbor verifier contract (`tests/test.sh` writing `reward.txt` and `metrics.json`), with no dependency on any specific agent CLI or vendor.
+
+With Harbor, pass any supported agent and model identifier:
 
 ```sh
-harbor run --path tasks/voronoi/soft-coordination-cpu --agent codex \
+harbor run --path tasks/voronoi/soft-coordination-cpu \
+  --agent "${PCRL_AGENT:?set the Harbor agent name}" \
   --model "${PCRL_MODEL:?set the model id}" \
-  --agent-kwarg "version=${PCRL_CODEX_VERSION:?set the Codex CLI version}" \
-  --allow-environment-host deb.debian.org --allow-environment-host security.debian.org \
-  --allow-environment-host raw.githubusercontent.com --allow-environment-host github.com \
-  --allow-environment-host codeload.github.com --allow-environment-host nodejs.org \
-  --allow-environment-host registry.npmjs.org --allow-agent-host api.openai.com
+  --allow-agent-host "${PCRL_API_HOST:?set the model API host}"
 ```
 
-Keep raw model traces with the operator. Record model, CLI and harness versions, budget, task revision and independent trial count when reporting a model result. CI runs a credential-free oracle.
+Tasks can equally be evaluated outside Harbor by giving any agent (Gemini, Claude, Codex, open-weight models, or custom RL/inference harnesses) a sterile copy of `instruction.md` plus `environment/`, then scoring the submitted artifact inside a fresh `--network none` container executing `tests/test.sh`.
+
+Keep raw model traces with the operator. Record model, agent/harness version, prompt condition, compute/turn budget, task revision, and independent trial count when reporting a model result. CI runs a credential-free oracle.
 
 ## Reading performance task results
 

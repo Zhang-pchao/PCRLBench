@@ -25,6 +25,6 @@
 ## Next milestones and stopping criteria
 
 1. **Private unseen task families & blind baselines.** Build private held-out tasks (`Q01` quantum harmonic oscillator variances, `S02` static-bias free-energy reweighting) outside public GitHub using the `axisymmetric-vof-volume` template, then run blinded multi-model trials (with prompt/tool ablations) at fixed budgets.
-2. **GPU Harbor container qualification.** Validate both CUDA tasks inside GPU-enabled Harbor containers (`nvidia/cuda:12.4.1-devel-ubuntu22.04`) and archive container receipts separately from native RTX 3090 runs.
+2. **GPU container qualification.** Both CUDA `Dockerfile` images (`nvidia/cuda:12.4.1-devel-ubuntu22.04`, `numpy==2.2.6`, `cupy-cuda12x==13.6.0`) are verified under network-isolated GPU containers (`--nv --containall --net --network none`, oracle + starter/readback/wrong/blank gates); Docker GPU Harbor runner parity remains desirable on Docker-GPU hosts.
 3. **Engine-level attribution.** For DPA4C whole-step speedups, hold `compressed.pt2` and the LAMMPS binary fixed and swap only the neighbor-compaction path in `pair_deepmd_kokkos.cpp` across system sizes.
 4. **Deeper physics coverage.** Extend Voronoi to analytical coordinate derivatives and virials checked against finite differences, and upgrade CPU neighbor-graph construction to raw-coordinate spatial cell lists and triclinic cells.
